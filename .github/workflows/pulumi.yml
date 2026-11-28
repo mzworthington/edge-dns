@@ -1,46 +1,14 @@
 name: Pulumi
 
-# Flow: preview (all branches) → GitHub Environment approval on apply → pulumi up (main only).
+# Flow: path list → preview (all branches) → GitHub Environment approval on apply → pulumi up (main only).
 # Create Environment "pulumi-prod" with required reviewers for the manual gate.
 # Stack matrix is generated from zones.yaml (single source of truth).
+# pull_request and push cannot share one filter block, so both read
+# .github/zone-preview-paths.txt. workflow_dispatch always previews.
 
 on:
   pull_request:
-    paths:
-      - 'index.ts'
-      - 'zones.ts'
-      - 'zones.yaml'
-      - 'scripts/**'
-      - 'cmd/**'
-      - 'docs/**'
-      - 'examples/**'
-      - 'Pulumi.yaml'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
-      - 'components/**'
-      - 'sonar-project.properties'
-      - '.github/workflows/pulumi.yml'
-      - '.github/actions/setup-edge-dns-pulumi/**'
-      - '.github/actions/pulumi-rich-report/**'
-      - '.github/actions/setup-pulumi-cloudflare/**'
   push:
-    paths:
-      - 'index.ts'
-      - 'zones.ts'
-      - 'zones.yaml'
-      - 'scripts/**'
-      - 'cmd/**'
-      - 'docs/**'
-      - 'examples/**'
-      - 'Pulumi.yaml'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
-      - 'components/**'
-      - 'sonar-project.properties'
-      - '.github/workflows/pulumi.yml'
-      - '.github/actions/setup-edge-dns-pulumi/**'
-      - '.github/actions/pulumi-rich-report/**'
-      - '.github/actions/setup-pulumi-cloudflare/**'
   workflow_dispatch:
     inputs:
       apply:
@@ -62,8 +30,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  paths:
+    name: Zone paths
+    runs-on: ubuntu-latest
+    outputs:
+      preview: ${{ steps.filter.outputs.preview }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Compare changed files to the zone path list
+        id: filter
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/zone-preview-paths.cjs
+
   matrix:
     name: Zone matrix
+    needs: [paths]
+    if: needs.paths.outputs.preview == 'true'
     runs-on: ubuntu-latest
     outputs:
       stacks: ${{ steps.zones.outputs.stacks }}
@@ -105,6 +94,8 @@ jobs:
   # token fails at `pulumi stack select`. Skip those jobs; fail on main.
   secrets-ready:
     name: Secrets
+    needs: [paths]
+    if: needs.paths.outputs.preview == 'true'
     runs-on: ubuntu-latest
     outputs:
       ready: ${{ steps.check.outputs.ready }}

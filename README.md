@@ -60,7 +60,7 @@ Zone settings baselines are off by default (`manageSettings=false`) until the AP
 
 ## CI (this repo)
 
-Single workflow [`.github/workflows/pulumi.yml`](.github/workflows/pulumi.yml):
+Single workflow [`.github/workflows/pulumi.yml`](.github/workflows/pulumi.yml). Pull requests and pushes read one path list, [`.github/zone-preview-paths.txt`](.github/zone-preview-paths.txt). A change outside that list skips preview and apply. A manual run always previews.
 
 1. **Matrix** — stack list from [`zones.yaml`](zones.yaml) via `scripts/zones-matrix.cjs` (install + unit tests)
 2. **Secrets** — skip preview when `PULUMI_ACCESS_TOKEN` or `CLOUDFLARE_API_TOKEN` is missing (Dependabot and fork PRs). Fail on `main` if either is absent.

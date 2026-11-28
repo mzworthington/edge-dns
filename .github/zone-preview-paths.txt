@@ -1,0 +1,22 @@
+# Zone preview paths.
+# Pull requests and pushes both read this file.
+# One pattern per line. Globs follow GitHub Actions path filters.
+# A manual workflow_dispatch run always previews.
+
+index.ts
+zones.ts
+zones.yaml
+scripts/**
+cmd/**
+docs/**
+examples/**
+Pulumi.yaml
+package.json
+pnpm-lock.yaml
+components/**
+sonar-project.properties
+.github/workflows/pulumi.yml
+.github/actions/setup-edge-dns-pulumi/**
+.github/actions/pulumi-rich-report/**
+.github/actions/setup-pulumi-cloudflare/**
+.github/zone-preview-paths.txt
