@@ -103,26 +103,18 @@ jobs:
     outputs:
       ready: ${{ steps.check.outputs.ready }}
     steps:
+      - name: Checkout edge-dns tooling
+        uses: actions/checkout@v7
+        with:
+          repository: mzworthington/edge-dns
+          ref: ${{ inputs.tooling-ref }}
+          path: .edge-dns-tooling
+
       - id: check
         env:
           PULUMI_ACCESS_TOKEN: ${{ secrets.PULUMI_ACCESS_TOKEN }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: |
-          ready=true
-          for name in PULUMI_ACCESS_TOKEN CLOUDFLARE_API_TOKEN; do
-            if [ -z "${!name}" ]; then
-              echo "::notice::$name is not available in this workflow run (common for Dependabot and fork PRs)."
-              ready=false
-            fi
-          done
-          echo "ready=$ready" >> "$GITHUB_OUTPUT"
-          if [ "$ready" != true ]; then
-            if [ "${{ github.ref }}" = "refs/heads/main" ] && { [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; }; then
-              echo "::error::Pulumi Cloudflare secrets are required on main. Set repository (or Dependabot) secrets: PULUMI_ACCESS_TOKEN, CLOUDFLARE_API_TOKEN. Account and zone ids are committed in infra/cloudflare/hosting.yaml."
-              exit 1
-            fi
-            echo "::notice::Skipping Pulumi preview/apply — secrets not available."
-          fi
+        run: bash .edge-dns-tooling/scripts/pulumi-secrets-ready.sh
 
   preview:
     name: Preview
@@ -139,10 +131,6 @@ jobs:
           repository: mzworthington/edge-dns
           ref: ${{ inputs.tooling-ref }}
           path: .edge-dns-tooling
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            .github/actions
-            scripts/apply-hosting-yaml-config.sh
 
       - name: Setup Pulumi Cloudflare
         uses: ./.edge-dns-tooling/.github/actions/setup-pulumi-cloudflare
@@ -204,10 +192,6 @@ jobs:
           repository: mzworthington/edge-dns
           ref: ${{ inputs.tooling-ref }}
           path: .edge-dns-tooling
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            .github/actions
-            scripts/apply-hosting-yaml-config.sh
 
       - name: Setup Pulumi Cloudflare
         uses: ./.edge-dns-tooling/.github/actions/setup-pulumi-cloudflare

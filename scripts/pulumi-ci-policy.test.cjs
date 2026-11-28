@@ -44,7 +44,9 @@ describe('pulumi.yml Dependabot secret gate', () => {
     const workflow = yaml.load(
       fs.readFileSync(path.join(__dirname, '..', '.github/workflows/pulumi.yml'), 'utf8'),
     );
-    const check = workflow.jobs['secrets-ready'].steps[0].run;
+    const checkStep = workflow.jobs['secrets-ready'].steps.find((step) => step.id === 'check');
+    assert.match(String(checkStep.run), /pulumi-secrets-ready\.sh/);
+    const check = fs.readFileSync(path.join(__dirname, 'pulumi-secrets-ready.sh'), 'utf8');
     assert.match(check, /PULUMI_ACCESS_TOKEN/);
     assert.match(check, /CLOUDFLARE_API_TOKEN/);
     assert.doesNotMatch(check, /CLOUDFLARE_ACCOUNT_ID/);

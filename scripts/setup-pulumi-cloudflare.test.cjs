@@ -8,14 +8,28 @@ const path = require('node:path');
 
 describe('setup-pulumi-cloudflare', () => {
   it('copies non-secret hosting.yaml keys into the stack', () => {
+    const configure = fs.readFileSync(path.join(__dirname, 'configure-product-pulumi-stack.sh'), 'utf8');
+    assert.match(configure, /apply-hosting-yaml-config\.sh/);
+    const apply = fs.readFileSync(path.join(__dirname, 'apply-hosting-yaml-config.sh'), 'utf8');
+    assert.match(apply, /pulumi config set "\$key" "\$val"/);
+    assert.match(apply, /accountId\|zoneId/);
+  });
+
+  it('delegates stack configuration to configure-product-pulumi-stack.sh', () => {
     const action = fs.readFileSync(
       path.join(__dirname, '..', '.github/actions/setup-pulumi-cloudflare/action.yml'),
       'utf8',
     );
-    assert.match(action, /apply-hosting-yaml-config\.sh/);
-    const apply = fs.readFileSync(path.join(__dirname, 'apply-hosting-yaml-config.sh'), 'utf8');
-    assert.match(apply, /pulumi config set "\$key" "\$val"/);
-    assert.match(apply, /accountId\|zoneId/);
+    assert.match(action, /configure-product-pulumi-stack\.sh/);
+    assert.doesNotMatch(action, /read_hosting/);
+    assert.doesNotMatch(action, /pulumi config set/);
+
+    const workflow = fs.readFileSync(
+      path.join(__dirname, '..', '.github/workflows/product-pulumi-cloudflare.yml'),
+      'utf8',
+    );
+    assert.doesNotMatch(workflow, /sparse-checkout/);
+    assert.match(workflow, /pulumi-secrets-ready\.sh/);
   });
 
   it('reads account, zone, and pages settings from hosting.yaml, not GitHub env', () => {
@@ -38,7 +52,9 @@ describe('setup-pulumi-cloudflare', () => {
     assert.doesNotMatch(workflow, /vars\.PULUMI_/);
     assert.doesNotMatch(workflow, /secrets\.CLOUDFLARE_ACCOUNT_ID/);
     assert.doesNotMatch(workflow, /secrets\.CLOUDFLARE_ZONE_ID/);
-    assert.match(workflow, /scripts\/apply-hosting-yaml-config\.sh/);
+    const configure = fs.readFileSync(path.join(__dirname, 'configure-product-pulumi-stack.sh'), 'utf8');
+    assert.match(configure, /hosting\.yaml/);
+    assert.match(configure, /apply-hosting-yaml-config\.sh/);
   });
 
   it('does not store the account id or zone id as a GitHub secret', () => {

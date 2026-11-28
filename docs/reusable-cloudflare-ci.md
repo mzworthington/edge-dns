@@ -8,8 +8,11 @@ Zone lifecycle stays in this repo ([ownership.md](ownership.md)). This page cove
 
 | Path | Purpose |
 |------|---------|
+| [`scripts/configure-product-pulumi-stack.sh`](../scripts/configure-product-pulumi-stack.sh) | Product stack config from `hosting.yaml` (called by the setup action) |
+| [`scripts/pulumi-secrets-ready.sh`](../scripts/pulumi-secrets-ready.sh) | Skip preview when Pulumi secrets are absent; fail on main |
+| [`scripts/apply-hosting-yaml-config.sh`](../scripts/apply-hosting-yaml-config.sh) | Copy other scalar `hosting.yaml` keys into the stack |
 | [`.github/actions/pulumi-rich-report`](../.github/actions/pulumi-rich-report) | Preview/up with diffs, job summary, PR comments, Pulumi Cloud links |
-| [`.github/actions/setup-pulumi-cloudflare`](../.github/actions/setup-pulumi-cloudflare) | Product stack: Node/pnpm + `accountId` / `zoneId` / Pages config |
+| [`.github/actions/setup-pulumi-cloudflare`](../.github/actions/setup-pulumi-cloudflare) | Product stack: Node/pnpm, then `configure-product-pulumi-stack.sh` |
 | [`.github/actions/setup-edge-dns-pulumi`](../.github/actions/setup-edge-dns-pulumi) | This repo only: zone stack config |
 | [`.github/workflows/product-pulumi-cloudflare.yml`](../.github/workflows/product-pulumi-cloudflare.yml) | Reusable preview → **Approval** (Environment) → apply |
 | [`cmd/setup-cloudflare-hosting`](../cmd/setup-cloudflare-hosting) | Local bootstrap on `PATH`: secrets → GitHub → Pulumi config |
@@ -78,7 +81,7 @@ Grey-cloud GitHub Pages origins cannot use auto-install. They keep a first-party
 | `hosting.yaml` other scalar keys | same key (`pagesProjectName`, catalog names, and so on) |
 | `CLOUDFLARE_API_TOKEN` | `cloudflare:apiToken` secret (required) |
 
-YAML lists such as `pagesHostnames` stay in `hosting.yaml`. The product program reads them there, or they are already in the committed stack file.
+YAML lists such as `pagesHostnames` stay in `hosting.yaml` when the program reads that file. Keys that still live only in the Pulumi stack (hostnames, apex domain) are gitignored. CI refreshes them from the last deployment before it copies `hosting.yaml` scalars, so preview keeps the keys this step does not set.
 
 Extra keys: pass `extra-config` as multiline `KEY=VALUE`.
 
