@@ -8,6 +8,25 @@ const path = require('node:path');
 const yaml = require('js-yaml');
 
 describe('pulumi.yml Dependabot secret gate', () => {
+  it('uses one path list for pull_request and push', () => {
+    const raw = fs.readFileSync(path.join(__dirname, '..', '.github/workflows/pulumi.yml'), 'utf8');
+    assert.match(raw, /&zone-paths/);
+    assert.match(raw, /\*zone-paths/);
+    const workflow = yaml.load(raw);
+    assert.deepEqual(workflow.on.pull_request.paths, workflow.on.push.paths);
+    assert.ok(workflow.on.pull_request.paths.includes('zones.yaml'));
+    assert.ok(!workflow.on.pull_request.paths.includes('README.md'));
+  });
+
+  it('waits for pulumi-prod approval before apply on main', () => {
+    const workflow = yaml.load(
+      fs.readFileSync(path.join(__dirname, '..', '.github/workflows/pulumi.yml'), 'utf8'),
+    );
+    assert.equal(workflow.jobs.apply.environment.name, 'pulumi-prod');
+    assert.match(String(workflow.jobs.apply.if), /refs\/heads\/main/);
+    assert.match(String(workflow.jobs.matrix.steps.find((step) => step.id === 'zones').run), /zones-matrix\.cjs/);
+  });
+
   it('skips preview when Pulumi secrets are not ready', () => {
     const workflow = yaml.load(
       fs.readFileSync(path.join(__dirname, '..', '.github/workflows/pulumi.yml'), 'utf8'),

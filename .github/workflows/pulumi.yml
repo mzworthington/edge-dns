@@ -6,7 +6,7 @@ name: Pulumi
 
 on:
   pull_request:
-    paths:
+    paths: &zone-paths
       - 'index.ts'
       - 'zones.ts'
       - 'zones.yaml'
@@ -24,23 +24,7 @@ on:
       - '.github/actions/pulumi-rich-report/**'
       - '.github/actions/setup-pulumi-cloudflare/**'
   push:
-    paths:
-      - 'index.ts'
-      - 'zones.ts'
-      - 'zones.yaml'
-      - 'scripts/**'
-      - 'cmd/**'
-      - 'docs/**'
-      - 'examples/**'
-      - 'Pulumi.yaml'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
-      - 'components/**'
-      - 'sonar-project.properties'
-      - '.github/workflows/pulumi.yml'
-      - '.github/actions/setup-edge-dns-pulumi/**'
-      - '.github/actions/pulumi-rich-report/**'
-      - '.github/actions/setup-pulumi-cloudflare/**'
+    paths: *zone-paths
   workflow_dispatch:
     inputs:
       apply:
