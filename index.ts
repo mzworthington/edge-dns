@@ -1,3 +1,4 @@
+import * as cloudflare from '@pulumi/cloudflare';
 import * as pulumi from '@pulumi/pulumi';
 import {
   CanonicalRedirect,
@@ -6,7 +7,9 @@ import {
   type ZoneBaselineSetting,
 } from '@edge-dns/zone';
 import {
+  aiReadBotSettings,
   edgeStackSettings,
+  inventoryAiReadAccess,
   inventoryCanonicalRedirectTo,
   inventoryGithubPagesHost,
   legacyGithubPagesWwwRecordUrn,
@@ -15,6 +18,7 @@ import {
 
 const config = new pulumi.Config();
 const { accountId, zoneName, manageSettings } = edgeStackSettings(pulumi.getStack());
+const aiReadAccess = inventoryAiReadAccess(zoneName);
 const zoneType = config.get('zoneType') as
   | 'full'
   | 'partial'
@@ -87,6 +91,17 @@ const githubPages = githubPagesHost
     )
   : undefined;
 
+const aiRead = aiReadAccess
+  ? new cloudflare.BotManagement(
+      `${zoneSlug}-ai-read`,
+      {
+        zoneId: managed.zoneId,
+        ...aiReadBotSettings(),
+      },
+      { parent: managed },
+    )
+  : undefined;
+
 export const zoneId = managed.zoneId;
 export const zoneNameOut = zoneName;
 export const nameServers = managed.nameServers;
@@ -99,3 +114,5 @@ export const webAnalyticsSiteTag = githubPages ? githubPages.webAnalytics.siteTa
 export const webAnalyticsSiteToken = githubPages ? githubPages.webAnalytics.siteToken : null;
 export const webAnalyticsSnippet = githubPages ? githubPages.webAnalyticsSnippet : null;
 export const rumProxyHostnameOut = githubPages ? githubPages.rumProxyHostname : null;
+export const aiReadAccessOut = aiReadAccess;
+export const aiReadBotManagementId = aiRead ? aiRead.id : null;

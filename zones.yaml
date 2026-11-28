@@ -46,7 +46,8 @@ zones:
 
   mzworthington.co.uk:
     role: product
-    notes: Personal / blog
+    aiReadAccess: true
+    notes: Personal / blog. AI agents and search crawlers may fetch pages for summaries.
 
   romini.party:
     role: product

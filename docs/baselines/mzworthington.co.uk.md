@@ -8,4 +8,4 @@
 | Name servers | `cass.ns.cloudflare.com`, `kyrie.ns.cloudflare.com` |
 | Pulumi | `mzworthington/edge-dns/mzworthington.co.uk` |
 
-Managed: `cloudflare.Zone` only (`manageSettings=false`). Product subdomain DNS (e.g. react-cloudflare-template) stays in product repos.
+Managed: `cloudflare.Zone` (`manageSettings=false`) and `cloudflare.BotManagement` (`aiReadAccess: true`). Agents and search crawlers may fetch pages. Product subdomain DNS (e.g. react-cloudflare-template) stays in product repos. The bot resource is zone-wide.

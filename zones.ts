@@ -15,6 +15,11 @@ export interface ZoneEntry {
    */
   githubPages?: string;
   manageSettings?: boolean;
+  /**
+   * Allow AI agents and search crawlers to fetch pages (summaries, retrieval).
+   * Training crawlers are included: Cloudflare uses the same bots for both.
+   */
+  aiReadAccess?: boolean;
   notes?: string;
 }
 
@@ -57,6 +62,9 @@ function assertInventory(doc: unknown): ZonesInventory {
         throw new Error(`zones.yaml: vanity zone ${name} cannot set githubPages`);
       }
     }
+    if (entry.aiReadAccess !== undefined && typeof entry.aiReadAccess !== 'boolean') {
+      throw new Error(`zones.yaml: ${name} aiReadAccess must be true or false`);
+    }
     if (entry.githubPages !== undefined) {
       if (typeof entry.githubPages !== 'string' || !GITHUB_IO_HOST.test(entry.githubPages)) {
         throw new Error(
@@ -80,6 +88,52 @@ export function loadZonesInventory(
 /** Stack / domain names in stable order. */
 export function listZoneStacks(filePath?: string): string[] {
   return Object.keys(loadZonesInventory(filePath).zones).sort((a, b) => a.localeCompare(b));
+}
+
+export interface AiReadBotSettings {
+  aiAgents: {
+    anthropicAgent: 'disabled';
+    googleAgent: 'disabled';
+    instinct: 'disabled';
+    muse: 'disabled';
+    openaiAgent: 'disabled';
+  };
+  aiBotsProtection: 'disabled';
+  aiTraining: 'disabled';
+  aiUser: 'disabled';
+  aisearch: 'disabled';
+  botPreferenceSyncEnabled: false;
+  crawlerProtection: 'disabled';
+  isRobotsTxtManaged: false;
+}
+
+/** Zone bot policy that lets agents and search crawlers read pages. */
+export function aiReadBotSettings(): AiReadBotSettings {
+  return {
+    aiAgents: {
+      anthropicAgent: 'disabled',
+      googleAgent: 'disabled',
+      instinct: 'disabled',
+      muse: 'disabled',
+      openaiAgent: 'disabled',
+    },
+    aiBotsProtection: 'disabled',
+    aiTraining: 'disabled',
+    aiUser: 'disabled',
+    aisearch: 'disabled',
+    botPreferenceSyncEnabled: false,
+    crawlerProtection: 'disabled',
+    isRobotsTxtManaged: false,
+  };
+}
+
+/** True when this zone should let AI agents and search crawlers read it. */
+export function inventoryAiReadAccess(zoneName: string, filePath?: string): boolean {
+  const entry = loadZonesInventory(filePath).zones[zoneName];
+  if (!entry) {
+    throw new Error(`zones.yaml: unknown zone ${zoneName}`);
+  }
+  return entry.aiReadAccess === true;
 }
 
 export function inventoryManageSettings(zoneName: string, filePath?: string): boolean {
