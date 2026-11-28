@@ -103,7 +103,7 @@ pulumi login
 setup-cloudflare-hosting
 ```
 
-`setup-cloudflare-hosting` checks the product repo, then `bws run` executes [`scripts/setup-cloudflare-hosting.sh`](../scripts/setup-cloudflare-hosting.sh) with the Bitwarden secrets in the environment. Product repos do not copy it. Keep a local `bin/setup-cloudflare-hosting.sh` only when that repo adds defaults or a follow-up step.
+`setup-cloudflare-hosting` checks the product repo, then `bws run` executes [`scripts/setup-cloudflare-hosting.sh`](../scripts/setup-cloudflare-hosting.sh) with the Bitwarden secrets in the environment. Product repos do not keep a copy. Export `DOMAIN` and `PULUMI_STACK` in the shell. A product script stays only for a step this command does not do.
 
 Pages project name and hostnames come from `infra/cloudflare/hosting.yaml`. The bootstrap script copies the Bitwarden secrets into GitHub and the Pulumi stack. It does not read a `.env` file.
 
