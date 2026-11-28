@@ -118,6 +118,22 @@ runs:
           pulumi config set wwwDomain "$PULUMI_WWW_DOMAIN"
         fi
 
+        # Remaining non-secret keys (Pages names, catalog bucket and domain)
+        # stay in hosting.yaml. Account and zone are already set above.
+        if [[ -f hosting.yaml ]]; then
+          while IFS= read -r line || [[ -n "$line" ]]; do
+            [[ -z "$line" || "$line" =~ ^[[:space:]]*# ]] && continue
+            key="${line%%:*}"
+            val="${line#*:}"
+            val="${val#"${val%%[![:space:]]*}"}"
+            case "$key" in
+              accountId|zoneId) continue ;;
+            esac
+            [[ -n "$key" && -n "$val" && "$val" != YOUR_* ]] || continue
+            pulumi config set "$key" "$val"
+          done < hosting.yaml
+        fi
+
         if [[ -n "${EXTRA_CONFIG:-}" ]]; then
           while IFS= read -r line || [[ -n "$line" ]]; do
             [[ -z "$line" || "$line" =~ ^[[:space:]]*# ]] && continue

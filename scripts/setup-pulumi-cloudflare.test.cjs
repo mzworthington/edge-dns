@@ -7,6 +7,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 describe('setup-pulumi-cloudflare', () => {
+  it('copies non-secret hosting.yaml keys into the stack', () => {
+    const action = fs.readFileSync(
+      path.join(__dirname, '..', '.github/actions/setup-pulumi-cloudflare/action.yml'),
+      'utf8',
+    );
+    assert.match(action, /done < hosting\.yaml/);
+    assert.match(action, /pulumi config set "\$key" "\$val"/);
+    assert.match(action, /accountId\|zoneId/);
+  });
+
   it('keeps applying Pages config from the environment when hosting.yaml has no pages project', () => {
     const action = fs.readFileSync(
       path.join(__dirname, '..', '.github/actions/setup-pulumi-cloudflare/action.yml'),
