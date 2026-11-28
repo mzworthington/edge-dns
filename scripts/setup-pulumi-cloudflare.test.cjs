@@ -9,9 +9,10 @@ const path = require('node:path');
 describe('setup-pulumi-cloudflare', () => {
   it('copies non-secret hosting.yaml keys into the stack', () => {
     const configure = fs.readFileSync(path.join(__dirname, 'configure-product-pulumi-stack.sh'), 'utf8');
-    assert.match(configure, /apply-hosting-yaml-config\.sh/);
+    assert.match(configure, /parse-hosting-yaml\.sh/);
+    assert.match(configure, /pulumi config set "\$key" "\$val"/);
     const apply = fs.readFileSync(path.join(__dirname, 'apply-hosting-yaml-config.sh'), 'utf8');
-    assert.match(apply, /pulumi config set "\$key" "\$val"/);
+    assert.match(apply, /parse-hosting-yaml\.sh/);
     assert.match(apply, /accountId\|zoneId/);
   });
 
@@ -54,7 +55,7 @@ describe('setup-pulumi-cloudflare', () => {
     assert.doesNotMatch(workflow, /secrets\.CLOUDFLARE_ZONE_ID/);
     const configure = fs.readFileSync(path.join(__dirname, 'configure-product-pulumi-stack.sh'), 'utf8');
     assert.match(configure, /hosting\.yaml/);
-    assert.match(configure, /apply-hosting-yaml-config\.sh/);
+    assert.match(configure, /parse-hosting-yaml\.sh/);
   });
 
   it('does not store the account id or zone id as a GitHub secret', () => {

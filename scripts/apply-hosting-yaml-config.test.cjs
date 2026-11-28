@@ -49,4 +49,10 @@ describe('apply-hosting-yaml-config', () => {
     assert.doesNotMatch(calls, /accountId/);
     assert.doesNotMatch(calls, /zoneId/);
   });
+
+  it('copies keys from parse-hosting-yaml.sh instead of walking yaml itself', () => {
+    const source = fs.readFileSync(script, 'utf8');
+    assert.match(source, /parse-hosting-yaml\.sh/);
+    assert.doesNotMatch(source, /YOUR_\*/);
+  });
 });

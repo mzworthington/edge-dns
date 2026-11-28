@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Configure the selected product Pulumi stack from hosting.yaml in the cwd.
 # Called from setup-pulumi-cloudflare after the toolchain is installed.
-# Account and zone are required. Other scalars are copied by
-# apply-hosting-yaml-config.sh. The API token stays a secret.
+# Account and zone are required. Other scalars come from the same parse.
+# The API token stays a secret.
 set -euo pipefail
 
 : "${STACK_NAME:?Set STACK_NAME}"
@@ -13,17 +13,27 @@ set -euo pipefail
   exit 1
 }
 
-read_hosting() {
-  awk -F': *' -v key="$1" '$1 == key { print $2; exit }' hosting.yaml
-}
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+parsed="$(mktemp)"
+trap 'rm -f "$parsed"' EXIT
+bash "${script_dir}/parse-hosting-yaml.sh" hosting.yaml > "$parsed"
 
-account_id="$(read_hosting accountId)"
-zone_id="$(read_hosting zoneId)"
-if [[ -z "$account_id" || "$account_id" == YOUR_* ]]; then
+account_id=""
+zone_id=""
+while IFS= read -r kv || [[ -n "$kv" ]]; do
+  key="${kv%%=*}"
+  val="${kv#*=}"
+  case "$key" in
+    accountId) account_id="$val" ;;
+    zoneId) zone_id="$val" ;;
+  esac
+done < "$parsed"
+
+if [[ -z "$account_id" ]]; then
   echo "Set accountId in hosting.yaml" >&2
   exit 1
 fi
-if [[ -z "$zone_id" || "$zone_id" == YOUR_* ]]; then
+if [[ -z "$zone_id" ]]; then
   echo "Set zoneId in hosting.yaml" >&2
   exit 1
 fi
@@ -44,12 +54,12 @@ if ! pulumi config refresh --force >"$refresh_log" 2>&1; then
 fi
 rm -f "$refresh_log"
 
-pulumi config set accountId "$account_id"
-pulumi config set zoneId "$zone_id"
+while IFS= read -r kv || [[ -n "$kv" ]]; do
+  key="${kv%%=*}"
+  val="${kv#*=}"
+  pulumi config set "$key" "$val"
+done < "$parsed"
 pulumi config set --secret cloudflare:apiToken "$CLOUDFLARE_API_TOKEN"
-
-script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-bash "${script_dir}/apply-hosting-yaml-config.sh" hosting.yaml
 
 if [[ -n "${EXTRA_CONFIG:-}" ]]; then
   while IFS= read -r line || [[ -n "$line" ]]; do
