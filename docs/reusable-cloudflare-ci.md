@@ -19,13 +19,13 @@ Zone lifecycle stays in this repo ([ownership.md](ownership.md)). This page cove
 
 1. Copy [`examples/product-cloudflare/.github/workflows/pulumi-cloudflare.yml`](../examples/product-cloudflare/.github/workflows/pulumi-cloudflare.yml).
 2. Create Environment **`pulumi-prod`** with required reviewers.
-3. Ensure secrets/vars exist (or run the bootstrap script below).
+3. Ensure the API token and Pulumi token exist (or run the bootstrap script below). Account, zone, and Pages settings stay in `infra/cloudflare/hosting.yaml`.
 
 ### Dependabot / fork PRs
 
 GitHub does **not** pass Actions secrets to Dependabot or fork `pull_request` runs. The reusable workflow therefore keeps secrets optional: preview/apply **skip** when secrets are missing (so Dependabot infra bumps stay green), and **fail** on `main` push/dispatch if secrets are absent.
 
-To run real Pulumi previews on Dependabot PRs, mirror the same four values as [Dependabot secrets](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/managing-encrypted-secrets-for-dependabot) (`PULUMI_ACCESS_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_API_TOKEN`).
+To run real Pulumi previews on Dependabot PRs, mirror the same two values as [Dependabot secrets](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/managing-encrypted-secrets-for-dependabot) (`PULUMI_ACCESS_TOKEN`, `CLOUDFLARE_API_TOKEN`). Account id, zone id, and Pages settings are committed in `infra/cloudflare/hosting.yaml`.
 
 Pin both the workflow and `tooling-ref` to the same commit SHA when you want a frozen consumer:
 
@@ -51,11 +51,7 @@ If you keep a custom workflow, still reuse the actions:
     stack-name: prod
   env:
     PULUMI_ACCESS_TOKEN: ${{ secrets.PULUMI_ACCESS_TOKEN }}
-    CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-    CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
     CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-    PULUMI_PAGES_PROJECT_NAME: ${{ vars.PULUMI_PAGES_PROJECT_NAME }}
-    PULUMI_PAGES_HOSTNAMES: ${{ vars.PULUMI_PAGES_HOSTNAMES }}
 
 - uses: mzworthington/edge-dns/.github/actions/pulumi-rich-report@main
   with:
@@ -73,17 +69,16 @@ Orange-clouded product hosts (Cloudflare Pages / Workers): the zone-owner stack 
 
 Grey-cloud GitHub Pages origins cannot use auto-install. They keep a first-party `insights.<zone>` beacon host and paste `webAnalyticsSnippet` — see [github-pages-origin.md](github-pages-origin.md).
 
-### Env vars understood by `setup-pulumi-cloudflare`
+### What CI reads
 
-| Env | Pulumi config key |
-|-----|-------------------|
-| `CLOUDFLARE_ACCOUNT_ID` | `accountId` (required) |
-| `CLOUDFLARE_ZONE_ID` | `zoneId` (required) |
+| Source | Pulumi config |
+|--------|----------------|
+| `hosting.yaml` `accountId` | `accountId` (required) |
+| `hosting.yaml` `zoneId` | `zoneId` (required) |
+| `hosting.yaml` other scalar keys | same key (`pagesProjectName`, catalog names, and so on) |
 | `CLOUDFLARE_API_TOKEN` | `cloudflare:apiToken` secret (required) |
-| `PULUMI_PAGES_PROJECT_NAME` | `pagesProjectName` |
-| `PULUMI_PAGES_HOSTNAMES` | `pagesHostnames` (JSON array, plaintext) |
-| `PULUMI_APEX_DOMAIN` | `apexDomain` (legacy) |
-| `PULUMI_WWW_DOMAIN` | `wwwDomain` (legacy) |
+
+YAML lists such as `pagesHostnames` stay in `hosting.yaml`. The product program reads them there, or they are already in the committed stack file.
 
 Extra keys: pass `extra-config` as multiline `KEY=VALUE`.
 
@@ -105,7 +100,7 @@ setup-cloudflare-hosting
 
 `setup-cloudflare-hosting` checks the product repo, then `bws run` executes [`scripts/setup-cloudflare-hosting.sh`](../scripts/setup-cloudflare-hosting.sh) with the Bitwarden secrets in the environment. Product repos do not keep a copy. Export `DOMAIN` and `PULUMI_STACK` in the shell. A product script stays only for a step this command does not do.
 
-Pages project name and hostnames come from `infra/cloudflare/hosting.yaml`. The bootstrap script copies the Bitwarden secrets into GitHub and the Pulumi stack. It does not read a `.env` file.
+Account id, zone id, Pages project name, and hostnames come from `infra/cloudflare/hosting.yaml`. The bootstrap script checks that zone id against Cloudflare, then copies the API token and Pulumi token into GitHub and the Pulumi stack. It does not read a `.env` file.
 
 ## Migration checklist (from a duplicated product copy)
 

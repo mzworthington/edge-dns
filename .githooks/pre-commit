@@ -1,0 +1,5 @@
+#!/bin/sh
+# Full script suite. Do not filter by path: the hosting.yaml walker is one of these tests.
+set -eu
+cd "$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
+pnpm test

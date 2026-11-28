@@ -6,4 +6,4 @@ if [ ! -d "$ROOT/.git" ]; then
   exit 0
 fi
 git -C "$ROOT" config core.hooksPath .githooks
-chmod +x "$ROOT/.githooks/commit-msg"
+chmod +x "$ROOT/.githooks/commit-msg" "$ROOT/.githooks/pre-commit"

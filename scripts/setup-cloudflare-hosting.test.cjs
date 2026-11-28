@@ -20,7 +20,10 @@ describe('setup-cloudflare-hosting', () => {
     const product = fs.mkdtempSync(path.join(os.tmpdir(), 'edge-hosting-'));
     const callLog = path.join(product, 'calls.log');
     fs.mkdirSync(path.join(product, 'infra', 'cloudflare'), { recursive: true });
-    fs.writeFileSync(path.join(product, 'infra', 'cloudflare', 'hosting.yaml'), 'pagesProjectName: demo\n');
+    fs.writeFileSync(
+      path.join(product, 'infra', 'cloudflare', 'hosting.yaml'),
+      'accountId: acct\nzoneId: zone-1\npagesProjectName: demo\n',
+    );
     writeStub(bin, 'curl', '#!/bin/sh\nprintf \'%s\\n\' "$CURL_BODY"\n');
     writeStub(
       bin,
@@ -38,8 +41,6 @@ describe('setup-cloudflare-hosting', () => {
       DOMAIN: 'example.com',
       PULUMI_STACK: 'prod',
       CLOUDFLARE_API_TOKEN: 'cf-token',
-      CLOUDFLARE_ACCOUNT_ID: 'acct',
-      CLOUDFLARE_ZONE_ID: 'zone-1',
       PULUMI_ACCESS_TOKEN: 'pulumi-token',
       CALL_LOG: callLog,
       CURL_BODY: JSON.stringify({
@@ -50,6 +51,8 @@ describe('setup-cloudflare-hosting', () => {
     const mismatch = spawnSync('bash', [script], { cwd: product, env, encoding: 'utf8' });
     assert.equal(mismatch.status, 1);
     assert.match(mismatch.stderr, /does not match zone example.com/);
+    assert.doesNotMatch(fs.readFileSync(script, 'utf8'), /CLOUDFLARE_ACCOUNT_ID/);
+    assert.doesNotMatch(fs.readFileSync(script, 'utf8'), /CLOUDFLARE_ZONE_ID/);
     assert.equal(fs.existsSync(callLog), false);
 
     env.CURL_BODY = JSON.stringify({

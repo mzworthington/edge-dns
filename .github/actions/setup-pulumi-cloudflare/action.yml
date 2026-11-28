@@ -1,7 +1,7 @@
 name: Setup Pulumi Cloudflare
 description: >-
   Install Node/pnpm deps and configure a product Cloudflare Pulumi stack
-  (accountId, zoneId, apiToken, optional Pages config) from env.
+  from infra/cloudflare/hosting.yaml. The API token stays an environment secret.
 inputs:
   work-dir:
     description: Directory containing Pulumi.yaml (product Cloudflare stack)
@@ -58,81 +58,41 @@ runs:
       working-directory: ${{ inputs.work-dir }}
       env:
         PULUMI_ACCESS_TOKEN: ${{ env.PULUMI_ACCESS_TOKEN }}
-        CLOUDFLARE_ACCOUNT_ID: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
-        CLOUDFLARE_ZONE_ID: ${{ env.CLOUDFLARE_ZONE_ID }}
         CLOUDFLARE_API_TOKEN: ${{ env.CLOUDFLARE_API_TOKEN }}
         STACK_NAME: ${{ inputs.stack-name }}
-        PULUMI_PAGES_PROJECT_NAME: ${{ env.PULUMI_PAGES_PROJECT_NAME }}
-        PULUMI_PAGES_HOSTNAMES: ${{ env.PULUMI_PAGES_HOSTNAMES }}
-        PULUMI_APEX_DOMAIN: ${{ env.PULUMI_APEX_DOMAIN }}
-        PULUMI_WWW_DOMAIN: ${{ env.PULUMI_WWW_DOMAIN }}
         EXTRA_CONFIG: ${{ inputs.extra-config }}
       run: |
         set -euo pipefail
 
-        # Committed hosting.yaml wins over GitHub secrets. Placeholders left by
-        # init-project stay unset so a new repo does not apply the template zone.
-        if [[ -f hosting.yaml ]]; then
-          read_hosting() {
-            awk -F': *' -v key="$1" '$1 == key { print $2; exit }' hosting.yaml
-          }
-          file_account="$(read_hosting accountId)"
-          file_zone="$(read_hosting zoneId)"
-          if [[ -n "$file_account" && "$file_account" != YOUR_* ]]; then
-            CLOUDFLARE_ACCOUNT_ID="$file_account"
-          fi
-          if [[ -n "$file_zone" && "$file_zone" != YOUR_* ]]; then
-            CLOUDFLARE_ZONE_ID="$file_zone"
-          fi
+        # Account, zone, and Pages settings are committed in hosting.yaml.
+        # Placeholders left by init-project must not be applied.
+        [[ -f hosting.yaml ]] || {
+          echo "Missing hosting.yaml" >&2
+          exit 1
+        }
+        read_hosting() {
+          awk -F': *' -v key="$1" '$1 == key { print $2; exit }' hosting.yaml
+        }
+        account_id="$(read_hosting accountId)"
+        zone_id="$(read_hosting zoneId)"
+        if [[ -z "$account_id" || "$account_id" == YOUR_* ]]; then
+          echo "Set accountId in hosting.yaml" >&2
+          exit 1
         fi
-
-        : "${CLOUDFLARE_ACCOUNT_ID:?Set CLOUDFLARE_ACCOUNT_ID in hosting.yaml}"
-        : "${CLOUDFLARE_ZONE_ID:?Set CLOUDFLARE_ZONE_ID in hosting.yaml}"
+        if [[ -z "$zone_id" || "$zone_id" == YOUR_* ]]; then
+          echo "Set zoneId in hosting.yaml" >&2
+          exit 1
+        fi
         : "${CLOUDFLARE_API_TOKEN:?Set CLOUDFLARE_API_TOKEN}"
 
         pulumi stack select "$STACK_NAME" 2>/dev/null || pulumi stack init "$STACK_NAME"
-        pulumi config set accountId "$CLOUDFLARE_ACCOUNT_ID"
-        pulumi config set zoneId "$CLOUDFLARE_ZONE_ID"
+        pulumi config set accountId "$account_id"
+        pulumi config set zoneId "$zone_id"
         pulumi config set --secret cloudflare:apiToken "$CLOUDFLARE_API_TOKEN"
 
-        # A committed pagesProjectName wins. Account-only hosting.yaml still
-        # takes Pages name and hostnames from the GitHub variables.
-        file_pages=""
-        if [[ -f hosting.yaml ]]; then
-          file_pages="$(read_hosting pagesProjectName)"
-        fi
-        if [[ -n "$file_pages" && "$file_pages" != YOUR_* ]]; then
-          echo "Pages project and hostnames come from hosting.yaml"
-        else
-          if [[ -n "${PULUMI_PAGES_PROJECT_NAME:-}" ]]; then
-            pulumi config set pagesProjectName "$PULUMI_PAGES_PROJECT_NAME"
-          fi
-          if [[ -n "${PULUMI_PAGES_HOSTNAMES:-}" ]]; then
-            pulumi config set pagesHostnames "$PULUMI_PAGES_HOSTNAMES" --plaintext
-          fi
-        fi
-        if [[ -n "${PULUMI_APEX_DOMAIN:-}" ]]; then
-          pulumi config set apexDomain "$PULUMI_APEX_DOMAIN"
-        fi
-        if [[ -n "${PULUMI_WWW_DOMAIN:-}" ]]; then
-          pulumi config set wwwDomain "$PULUMI_WWW_DOMAIN"
-        fi
-
-        # Remaining non-secret keys (Pages names, catalog bucket and domain)
-        # stay in hosting.yaml. Account and zone are already set above.
-        if [[ -f hosting.yaml ]]; then
-          while IFS= read -r line || [[ -n "$line" ]]; do
-            [[ -z "$line" || "$line" =~ ^[[:space:]]*# ]] && continue
-            key="${line%%:*}"
-            val="${line#*:}"
-            val="${val#"${val%%[![:space:]]*}"}"
-            case "$key" in
-              accountId|zoneId) continue ;;
-            esac
-            [[ -n "$key" && -n "$val" && "$val" != YOUR_* ]] || continue
-            pulumi config set "$key" "$val"
-          done < hosting.yaml
-        fi
+        # Other scalar keys (Pages name, catalog bucket and domain) stay in
+        # hosting.yaml. List values such as pagesHostnames are not config flags.
+        bash "${GITHUB_ACTION_PATH}/../../../scripts/apply-hosting-yaml-config.sh" hosting.yaml
 
         if [[ -n "${EXTRA_CONFIG:-}" ]]; then
           while IFS= read -r line || [[ -n "$line" ]]; do

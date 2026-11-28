@@ -5,10 +5,7 @@ name: Pulumi Cloudflare
 #
 # Create GitHub Environment "pulumi-prod" with required reviewers for the apply gate.
 # Secrets: CLOUDFLARE_API_TOKEN, PULUMI_ACCESS_TOKEN
-# Account and zone ids: infra/cloudflare/hosting.yaml
-# Pages project name and hostnames: infra/cloudflare/hosting.yaml when that file exists
-# Optional vars for apex and www hostnames:
-#   PULUMI_APEX_DOMAIN, PULUMI_WWW_DOMAIN
+# Account, zone, and Pages settings: infra/cloudflare/hosting.yaml
 #
 # Dependabot/fork PRs do not receive Actions secrets; the reusable workflow skips
 # preview then. Mirror secrets as Dependabot secrets if you want real previews.

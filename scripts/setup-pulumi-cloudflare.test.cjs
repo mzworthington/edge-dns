@@ -12,28 +12,33 @@ describe('setup-pulumi-cloudflare', () => {
       path.join(__dirname, '..', '.github/actions/setup-pulumi-cloudflare/action.yml'),
       'utf8',
     );
-    assert.match(action, /done < hosting\.yaml/);
-    assert.match(action, /pulumi config set "\$key" "\$val"/);
-    assert.match(action, /accountId\|zoneId/);
+    assert.match(action, /apply-hosting-yaml-config\.sh/);
+    const apply = fs.readFileSync(path.join(__dirname, 'apply-hosting-yaml-config.sh'), 'utf8');
+    assert.match(apply, /pulumi config set "\$key" "\$val"/);
+    assert.match(apply, /accountId\|zoneId/);
   });
 
-  it('keeps applying Pages config from the environment when hosting.yaml has no pages project', () => {
+  it('reads account, zone, and pages settings from hosting.yaml, not GitHub env', () => {
     const action = fs.readFileSync(
       path.join(__dirname, '..', '.github/actions/setup-pulumi-cloudflare/action.yml'),
       'utf8',
     );
-    assert.match(action, /read_hosting pagesProjectName/);
-    assert.match(action, /file_pages/);
-    assert.match(action, /pulumi config set pagesProjectName/);
-  });
+    assert.match(action, /hosting\.yaml/);
+    assert.doesNotMatch(action, /CLOUDFLARE_ACCOUNT_ID/);
+    assert.doesNotMatch(action, /CLOUDFLARE_ZONE_ID/);
+    assert.doesNotMatch(action, /PULUMI_PAGES_PROJECT_NAME/);
+    assert.doesNotMatch(action, /PULUMI_PAGES_HOSTNAMES/);
+    assert.doesNotMatch(action, /PULUMI_APEX_DOMAIN/);
+    assert.doesNotMatch(action, /PULUMI_WWW_DOMAIN/);
 
-  it('does not take the account id or zone id from GitHub secrets', () => {
     const workflow = fs.readFileSync(
       path.join(__dirname, '..', '.github/workflows/product-pulumi-cloudflare.yml'),
       'utf8',
     );
+    assert.doesNotMatch(workflow, /vars\.PULUMI_/);
     assert.doesNotMatch(workflow, /secrets\.CLOUDFLARE_ACCOUNT_ID/);
     assert.doesNotMatch(workflow, /secrets\.CLOUDFLARE_ZONE_ID/);
+    assert.match(workflow, /scripts\/apply-hosting-yaml-config\.sh/);
   });
 
   it('does not store the account id or zone id as a GitHub secret', () => {
