@@ -5,4 +5,27 @@ set -euo pipefail
 
 EDGE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export PRODUCT_ROOT="${PRODUCT_ROOT:-$PWD}"
-exec bash "${EDGE_ROOT}/scripts/setup-cloudflare-hosting.sh" "$@"
+
+: "${BWS_ACCESS_TOKEN:?Set BWS_ACCESS_TOKEN}"
+: "${BWS_PROJECT_ID:?Set BWS_PROJECT_ID}"
+: "${PULUMI_STACK:?Set PULUMI_STACK}"
+: "${DOMAIN:?Set DOMAIN (existing Cloudflare zone name)}"
+
+WORK_DIR="${WORK_DIR:-infra/cloudflare}"
+[[ -f "${PRODUCT_ROOT}/${WORK_DIR}/hosting.yaml" ]] || {
+  echo "✗ Missing ${WORK_DIR}/hosting.yaml" >&2
+  exit 1
+}
+
+command -v bws >/dev/null || { echo "✗ Missing: bws" >&2; exit 1; }
+gh auth status >/dev/null 2>&1 || { echo "✗ Run: gh auth login" >&2; exit 1; }
+
+exec bws run --project-id "$BWS_PROJECT_ID" -- \
+  env \
+    BWS_ACCESS_TOKEN="$BWS_ACCESS_TOKEN" \
+    BWS_PROJECT_ID="$BWS_PROJECT_ID" \
+    PRODUCT_ROOT="$PRODUCT_ROOT" \
+    DOMAIN="$DOMAIN" \
+    PULUMI_STACK="$PULUMI_STACK" \
+    WORK_DIR="$WORK_DIR" \
+  bash "${EDGE_ROOT}/scripts/setup-cloudflare-hosting.sh" "$@"
