@@ -27,7 +27,8 @@ function escapeRegExpChar(char) {
 
 function globToRegExp(pattern) {
   let re = '^';
-  for (let i = 0; i < pattern.length; i += 1) {
+  let i = 0;
+  while (i < pattern.length) {
     const char = pattern[i];
     if (char === '\\') {
       const next = pattern[i + 1];
@@ -35,20 +36,21 @@ function globToRegExp(pattern) {
         throw new Error(`trailing backslash in pattern ${pattern}`);
       }
       re += escapeRegExpChar(next);
-      i += 1;
+      i += 2;
       continue;
     }
     if (char === '*') {
       if (pattern[i + 1] === '*') {
-        i += 1;
-        if (pattern[i + 1] === '/') {
-          i += 1;
+        if (pattern[i + 2] === '/') {
           re += '(?:.*/)?';
+          i += 3;
         } else {
           re += '.*';
+          i += 2;
         }
       } else {
         re += '[^/]*';
+        i += 1;
       }
       continue;
     }
@@ -57,6 +59,7 @@ function globToRegExp(pattern) {
         throw new Error(`pattern ${pattern} has '${char}' with nothing before it`);
       }
       re += char;
+      i += 1;
       continue;
     }
     if (char === '[') {
@@ -69,10 +72,11 @@ function globToRegExp(pattern) {
         throw new Error(`unsupported character class [${body}]`);
       }
       re += `[${body}]`;
-      i = end;
+      i = end + 1;
       continue;
     }
     re += escapeRegExpChar(char);
+    i += 1;
   }
   return new RegExp(`${re}$`);
 }
@@ -104,7 +108,7 @@ function diffUnavailable(message) {
 }
 
 function gitDiffNames(args, cwd = process.cwd()) {
-  const result = spawnSync('git', ['-c', 'core.quotepath=false', 'diff', '--name-only', ...args], {
+  const result = spawnSync('/usr/bin/git', ['-c', 'core.quotepath=false', 'diff', '--name-only', ...args], {
     cwd,
     encoding: 'utf8',
     env: {
