@@ -7,10 +7,17 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 describe('setup-pulumi-cloudflare', () => {
-  it('copies non-secret hosting.yaml keys into the stack', () => {
+  it('copies non-secret hosting.yaml keys into the stack from one parse', () => {
     const configure = fs.readFileSync(path.join(__dirname, 'configure-product-pulumi-stack.sh'), 'utf8');
-    assert.match(configure, /apply-hosting-yaml-config\.sh/);
+    assert.equal((configure.match(/read-hosting-yaml\.sh/g) || []).length, 1);
+    assert.doesNotMatch(configure, /awk/);
+    assert.doesNotMatch(configure, /apply-hosting-yaml-config/);
+    assert.doesNotMatch(configure, /done < hosting\.yaml/);
+    const parser = fs.readFileSync(path.join(__dirname, 'read-hosting-yaml.sh'), 'utf8');
+    assert.equal((parser.match(/done < /g) || []).length, 1);
+    assert.doesNotMatch(parser, /awk/);
     const apply = fs.readFileSync(path.join(__dirname, 'apply-hosting-yaml-config.sh'), 'utf8');
+    assert.match(apply, /read-hosting-yaml\.sh/);
     assert.match(apply, /pulumi config set "\$key" "\$val"/);
     assert.match(apply, /accountId\|zoneId/);
   });
@@ -54,7 +61,22 @@ describe('setup-pulumi-cloudflare', () => {
     assert.doesNotMatch(workflow, /secrets\.CLOUDFLARE_ZONE_ID/);
     const configure = fs.readFileSync(path.join(__dirname, 'configure-product-pulumi-stack.sh'), 'utf8');
     assert.match(configure, /hosting\.yaml/);
-    assert.match(configure, /apply-hosting-yaml-config\.sh/);
+    assert.match(configure, /read-hosting-yaml\.sh/);
+    assert.doesNotMatch(configure, /CLOUDFLARE_ACCOUNT_ID/);
+    assert.doesNotMatch(configure, /PULUMI_PAGES_PROJECT_NAME/);
+  });
+
+  it('leaves the product workflow caller on the shared workflow', () => {
+    const caller = fs.readFileSync(
+      path.join(__dirname, '..', 'examples/product-cloudflare/.github/workflows/pulumi-cloudflare.yml'),
+      'utf8',
+    );
+    assert.match(
+      caller,
+      /uses: mzworthington\/edge-dns\/\.github\/workflows\/product-pulumi-cloudflare\.yml@main/,
+    );
+    assert.doesNotMatch(caller, /read-hosting-yaml/);
+    assert.doesNotMatch(caller, /configure-product-pulumi-stack/);
   });
 
   it('does not store the account id or zone id as a GitHub secret', () => {

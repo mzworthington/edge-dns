@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Configure the selected product Pulumi stack from hosting.yaml in the cwd.
+# Configure the selected product Pulumi stack from one read of hosting.yaml.
 # Called from setup-pulumi-cloudflare after the toolchain is installed.
-# Account and zone are required. Other scalars are copied by
-# apply-hosting-yaml-config.sh. The API token stays a secret.
+# Account and zone are required. Other scalars come from that same read.
+# The API token stays a secret.
 set -euo pipefail
 
 : "${STACK_NAME:?Set STACK_NAME}"
@@ -13,20 +13,37 @@ set -euo pipefail
   exit 1
 }
 
-read_hosting() {
-  awk -F': *' -v key="$1" '$1 == key { print $2; exit }' hosting.yaml
-}
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+parsed="$(bash "${script_dir}/read-hosting-yaml.sh" hosting.yaml)"
 
-account_id="$(read_hosting accountId)"
-zone_id="$(read_hosting zoneId)"
-if [[ -z "$account_id" || "$account_id" == YOUR_* ]]; then
-  echo "Set accountId in hosting.yaml" >&2
-  exit 1
+declare -A seen=()
+keys=()
+vals=()
+account_id=""
+zone_id=""
+while IFS=$'\t' read -r key val || [[ -n "${key:-}" ]]; do
+  [[ -n "$key" ]] || continue
+  # First occurrence wins, so a repeated key cannot override account or zone.
+  [[ -z "${seen[$key]+x}" ]] || continue
+  seen["$key"]=1
+  keys+=("$key")
+  vals+=("$val")
+  case "$key" in
+    accountId) account_id="$val" ;;
+    zoneId) zone_id="$val" ;;
+  esac
+done <<< "$parsed"
+
+missing=0
+if [[ -z "$account_id" ]]; then
+  echo "missing-account: set accountId in hosting.yaml" >&2
+  missing=1
 fi
-if [[ -z "$zone_id" || "$zone_id" == YOUR_* ]]; then
-  echo "Set zoneId in hosting.yaml" >&2
-  exit 1
+if [[ -z "$zone_id" ]]; then
+  echo "missing-zone: set zoneId in hosting.yaml" >&2
+  missing=1
 fi
+[[ "$missing" -eq 0 ]] || exit 1
 
 pulumi stack select "$STACK_NAME" 2>/dev/null || pulumi stack init "$STACK_NAME"
 
@@ -48,8 +65,12 @@ pulumi config set accountId "$account_id"
 pulumi config set zoneId "$zone_id"
 pulumi config set --secret cloudflare:apiToken "$CLOUDFLARE_API_TOKEN"
 
-script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-bash "${script_dir}/apply-hosting-yaml-config.sh" hosting.yaml
+for i in "${!keys[@]}"; do
+  case "${keys[$i]}" in
+    accountId|zoneId) continue ;;
+  esac
+  pulumi config set "${keys[$i]}" "${vals[$i]}"
+done
 
 if [[ -n "${EXTRA_CONFIG:-}" ]]; then
   while IFS= read -r line || [[ -n "$line" ]]; do
