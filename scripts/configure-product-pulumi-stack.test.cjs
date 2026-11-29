@@ -10,19 +10,32 @@ const path = require('node:path');
 
 const script = path.join(__dirname, 'configure-product-pulumi-stack.sh');
 
+function runAgainstHosting(prefix, hosting, extraEnv = {}, pulumiScript = () => '#!/bin/sh\nexit 0\n') {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  const bin = path.join(dir, 'bin');
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(bin, 'pulumi'), pulumiScript(dir));
+  fs.chmodSync(path.join(bin, 'pulumi'), 0o755);
+  fs.writeFileSync(path.join(dir, 'hosting.yaml'), hosting);
+
+  const result = spawnSync('bash', [script], {
+    cwd: dir,
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      PATH: `${bin}${path.delimiter}${process.env.PATH}`,
+      STACK_NAME: 'prod',
+      CLOUDFLARE_API_TOKEN: 'cf-token',
+      ...extraEnv,
+    },
+  });
+  return { dir, result };
+}
+
 describe('configure-product-pulumi-stack', () => {
   it('sets account, zone, and the API token, then copies other hosting.yaml scalars', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'configure-stack-'));
-    const bin = path.join(dir, 'bin');
-    const log = path.join(dir, 'pulumi.log');
-    fs.mkdirSync(bin);
-    fs.writeFileSync(
-      path.join(bin, 'pulumi'),
-      `#!/bin/sh\nprintf '%s\\n' "$*" >> ${JSON.stringify(log)}\nif [ "$1" = "stack" ] && [ "$2" = "select" ]; then exit 1; fi\n`,
-    );
-    fs.chmodSync(path.join(bin, 'pulumi'), 0o755);
-    fs.writeFileSync(
-      path.join(dir, 'hosting.yaml'),
+    const { dir, result } = runAgainstHosting(
+      'configure-stack-',
       [
         'accountId: fe0bb0a89551958509fe4d65883026cc',
         'zoneId: 5b5c9fb678d8c2139519c278dadb57ef',
@@ -31,22 +44,15 @@ describe('configure-product-pulumi-stack', () => {
         '  - example.mzworthington.co.uk',
         '',
       ].join('\n'),
+      { EXTRA_CONFIG: 'pagesProjectName=from-extra\n# skip\n' },
+      (workspace) => {
+        const log = JSON.stringify(path.join(workspace, 'pulumi.log'));
+        return `#!/bin/sh\nprintf '%s\\n' "$*" >> ${log}\nif [ "$1" = "stack" ] && [ "$2" = "select" ]; then exit 1; fi\n`;
+      },
     );
 
-    const result = spawnSync('bash', [script], {
-      cwd: dir,
-      encoding: 'utf8',
-      env: {
-        ...process.env,
-        PATH: `${bin}${path.delimiter}${process.env.PATH}`,
-        STACK_NAME: 'prod',
-        CLOUDFLARE_API_TOKEN: 'cf-token',
-        EXTRA_CONFIG: 'pagesProjectName=from-extra\n# skip\n',
-      },
-    });
-
     assert.equal(result.status, 0, result.stderr);
-    const calls = fs.readFileSync(log, 'utf8');
+    const calls = fs.readFileSync(path.join(dir, 'pulumi.log'), 'utf8');
     const refreshAt = calls.indexOf('config refresh --force');
     const setAt = calls.indexOf('config set accountId ');
     assert.ok(refreshAt !== -1, calls);
@@ -66,26 +72,10 @@ describe('configure-product-pulumi-stack', () => {
     assert.doesNotMatch(source, /read_hosting/);
     assert.doesNotMatch(source, /awk -F/);
 
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'configure-stack-placeholder-'));
-    const bin = path.join(dir, 'bin');
-    fs.mkdirSync(bin);
-    fs.writeFileSync(path.join(bin, 'pulumi'), '#!/bin/sh\nexit 0\n');
-    fs.chmodSync(path.join(bin, 'pulumi'), 0o755);
-    fs.writeFileSync(
-      path.join(dir, 'hosting.yaml'),
+    const { result } = runAgainstHosting(
+      'configure-stack-placeholder-',
       'accountId: YOUR_ACCOUNT_ID\nzoneId: 5b5c9fb678d8c2139519c278dadb57ef\n',
     );
-
-    const result = spawnSync('bash', [script], {
-      cwd: dir,
-      encoding: 'utf8',
-      env: {
-        ...process.env,
-        PATH: `${bin}${path.delimiter}${process.env.PATH}`,
-        STACK_NAME: 'prod',
-        CLOUDFLARE_API_TOKEN: 'cf-token',
-      },
-    });
 
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /accountId/);
@@ -98,86 +88,42 @@ describe('configure-product-pulumi-stack', () => {
   });
 
   it('keeps going when the stack has no deployment to refresh', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'configure-stack-new-'));
-    const bin = path.join(dir, 'bin');
-    const log = path.join(dir, 'pulumi.log');
-    fs.mkdirSync(bin);
-    fs.writeFileSync(
-      path.join(bin, 'pulumi'),
-      `#!/bin/sh
-printf '%s\\n' "$*" >> ${JSON.stringify(log)}
+    const { dir, result } = runAgainstHosting(
+      'configure-stack-new-',
+      'accountId: abc\nzoneId: def\n',
+      { EXTRA_CONFIG: '' },
+      (workspace) => {
+        const log = JSON.stringify(path.join(workspace, 'pulumi.log'));
+        return `#!/bin/sh
+printf '%s\\n' "$*" >> ${log}
 if [ "$1" = "config" ] && [ "$2" = "refresh" ]; then
   echo "error: getting latest configuration: no previous deployment" >&2
   exit 1
 fi
 exit 0
-`,
-    );
-    fs.chmodSync(path.join(bin, 'pulumi'), 0o755);
-    fs.writeFileSync(path.join(dir, 'hosting.yaml'), 'accountId: abc\nzoneId: def\n');
-
-    const result = spawnSync('bash', [script], {
-      cwd: dir,
-      encoding: 'utf8',
-      env: {
-        ...process.env,
-        PATH: `${bin}${path.delimiter}${process.env.PATH}`,
-        STACK_NAME: 'prod',
-        CLOUDFLARE_API_TOKEN: 'cf-token',
-        EXTRA_CONFIG: '',
+`;
       },
-    });
+    );
 
     assert.equal(result.status, 0, result.stderr);
-    const calls = fs.readFileSync(log, 'utf8');
+    const calls = fs.readFileSync(path.join(dir, 'pulumi.log'), 'utf8');
     assert.match(calls, /^config refresh --force$/m);
     assert.match(calls, /^config set accountId abc$/m);
   });
 
   it('fails with a missing-zone error when zoneId is still a YOUR_ placeholder', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'configure-stack-zone-'));
-    const bin = path.join(dir, 'bin');
-    fs.mkdirSync(bin);
-    fs.writeFileSync(path.join(bin, 'pulumi'), '#!/bin/sh\nexit 0\n');
-    fs.chmodSync(path.join(bin, 'pulumi'), 0o755);
-    fs.writeFileSync(
-      path.join(dir, 'hosting.yaml'),
+    const { result } = runAgainstHosting(
+      'configure-stack-zone-',
       'accountId: fe0bb0a89551958509fe4d65883026cc\nzoneId: YOUR_ZONE_ID\n',
     );
-
-    const result = spawnSync('bash', [script], {
-      cwd: dir,
-      encoding: 'utf8',
-      env: {
-        ...process.env,
-        PATH: `${bin}${path.delimiter}${process.env.PATH}`,
-        STACK_NAME: 'prod',
-        CLOUDFLARE_API_TOKEN: 'cf-token',
-      },
-    });
 
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /zoneId/);
   });
 
   it('fails and names an extra-config line that is not KEY=VALUE', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'configure-stack-extra-'));
-    const bin = path.join(dir, 'bin');
-    fs.mkdirSync(bin);
-    fs.writeFileSync(path.join(bin, 'pulumi'), '#!/bin/sh\nexit 0\n');
-    fs.chmodSync(path.join(bin, 'pulumi'), 0o755);
-    fs.writeFileSync(path.join(dir, 'hosting.yaml'), 'accountId: abc\nzoneId: def\n');
-
-    const result = spawnSync('bash', [script], {
-      cwd: dir,
-      encoding: 'utf8',
-      env: {
-        ...process.env,
-        PATH: `${bin}${path.delimiter}${process.env.PATH}`,
-        STACK_NAME: 'prod',
-        CLOUDFLARE_API_TOKEN: 'cf-token',
-        EXTRA_CONFIG: 'not-a-kv-line',
-      },
+    const { result } = runAgainstHosting('configure-stack-extra-', 'accountId: abc\nzoneId: def\n', {
+      EXTRA_CONFIG: 'not-a-kv-line',
     });
 
     assert.notEqual(result.status, 0);

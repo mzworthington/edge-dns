@@ -10,17 +10,20 @@ const path = require('node:path');
 
 const script = path.join(__dirname, 'apply-hosting-yaml-config.sh');
 
+function installStub(dir, name, body) {
+  const bin = path.join(dir, 'bin');
+  fs.mkdirSync(bin);
+  const command = path.join(bin, name);
+  fs.writeFileSync(command, body);
+  fs.chmodSync(command, 0o755);
+  return bin;
+}
+
 describe('apply-hosting-yaml-config', () => {
   it('copies scalar hosting.yaml keys and skips yaml list items', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hosting-yaml-'));
-    const bin = path.join(dir, 'bin');
     const log = path.join(dir, 'pulumi.log');
-    fs.mkdirSync(bin);
-    fs.writeFileSync(
-      path.join(bin, 'pulumi'),
-      `#!/bin/sh\nprintf '%s\\n' "$*" >> ${JSON.stringify(log)}\n`,
-    );
-    fs.chmodSync(path.join(bin, 'pulumi'), 0o755);
+    const bin = installStub(dir, 'pulumi', `#!/bin/sh\nprintf '%s\\n' "$*" >> ${JSON.stringify(log)}\n`);
     const hosting = path.join(dir, 'hosting.yaml');
     fs.writeFileSync(
       hosting,
