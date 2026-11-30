@@ -47,6 +47,7 @@ describe('loadZonesInventory', () => {
   it('lets agents and search crawlers read mzworthington.co.uk and archlens.dev', async () => {
     const { inventoryAiReadAccess, aiReadBotSettings } = await import('../zones.ts');
     const source = fs.readFileSync(path.join(__dirname, '..', 'index.ts'), 'utf8');
+    const guide = fs.readFileSync(path.join(__dirname, '..', 'docs', 'ai-read-access.md'), 'utf8');
 
     assert.equal(inventoryAiReadAccess('mzworthington.co.uk'), true);
     assert.equal(inventoryAiReadAccess('archlens.dev'), true);
@@ -70,6 +71,10 @@ describe('loadZonesInventory', () => {
     assert.match(source, /inventoryAiReadAccess\(zoneName\)/);
     assert.match(source, /new cloudflare\.BotManagement\(/);
     assert.match(source, /aiReadBotSettings\(\)/);
+    assert.match(guide, /\| Search \| Allow \(do not block\) \|/);
+    assert.match(guide, /\| Training \| Allow \(do not block\) \|/);
+    assert.match(guide, /botPreferenceSyncEnabled: false/);
+    assert.match(guide, /Google-Extended/);
   });
 
   it('resolves a stack from the inventory, including manageSettings when true', async () => {
