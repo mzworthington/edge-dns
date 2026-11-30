@@ -9,7 +9,8 @@ accountId: fe0bb0a89551958509fe4d65883026cc
 zones:
   archlens.dev:
     role: product
-    notes: product zone
+    aiReadAccess: true
+    notes: Product zone. AI agents and search crawlers may fetch pages for summaries.
 
   waykit.dev:
     role: product

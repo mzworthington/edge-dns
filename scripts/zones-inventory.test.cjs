@@ -44,11 +44,12 @@ describe('loadZonesInventory', () => {
     assert.equal(inventoryCanonicalRedirectTo('lan-cli.dev'), 'waykit.dev');
   });
 
-  it('lets agents and search crawlers read mzworthington.co.uk', async () => {
+  it('lets agents and search crawlers read mzworthington.co.uk and archlens.dev', async () => {
     const { inventoryAiReadAccess, aiReadBotSettings } = await import('../zones.ts');
     const source = fs.readFileSync(path.join(__dirname, '..', 'index.ts'), 'utf8');
 
     assert.equal(inventoryAiReadAccess('mzworthington.co.uk'), true);
+    assert.equal(inventoryAiReadAccess('archlens.dev'), true);
     assert.equal(inventoryAiReadAccess('waykit.dev'), false);
     assert.deepEqual(aiReadBotSettings(), {
       aiAgents: {
