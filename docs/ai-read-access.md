@@ -12,6 +12,11 @@ Currently:
 |------|----------------|
 | `mzworthington.co.uk` | `true` |
 | `archlens.dev` | `true` |
+| `waykit.dev` | `true` |
+| `romini.party` | `true` |
+| `yusur.co.uk` | `true` |
+
+Subdomains of those zones (e.g. `steerco.mzworthington.co.uk`, `monitor.mzworthington.co.uk`) inherit the zone bot policy.
 
 ## Dashboard → Pulumi mapping
 
@@ -21,6 +26,7 @@ Currently:
 | Agents (incl. personal agents) | Allow (do not block) | `aiUser: "disabled"` + `aiAgents.*.disabled` |
 | Training | Allow (do not block) | `aiTraining: "disabled"` |
 | Enable Bot Preference Sync | Off | `botPreferenceSyncEnabled: false` |
+| Robots Access Control variant | Off | `cfRobotsVariant: "off"` |
 | Managed robots.txt | Off | `isRobotsTxtManaged: false` |
 
 `disabled` means Cloudflare does **not** apply the block/disallow rule. Training set to **Disallow** with Bot Preference Sync **on** prepends `User-agent: Google-Extended` / `Disallow: /` and causes `GOOGLE_EXTENDED_OPT_OUT` for Gemini and similar fetchers.

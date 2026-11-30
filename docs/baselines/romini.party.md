@@ -11,6 +11,7 @@ Declared in [`zones.yaml`](../../zones.yaml). The zone already existed in Cloudf
 | Pulumi | `mzworthington/edge-dns/romini.party` |
 | Role | product |
 | Product site | RoMini `deploy/party` (static page on `romini.party` and `www`) |
+| AI read | `aiReadAccess: true` (`cloudflare.BotManagement`) — agents may fetch pages; origin `robots.txt` lives in RoMini |
 
 ```bash
 pulumi stack select romini.party

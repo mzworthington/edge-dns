@@ -10,6 +10,7 @@ Declared in [`zones.yaml`](../../zones.yaml). The zone already existed and was *
 | Name servers | `cass.ns.cloudflare.com`, `kyrie.ns.cloudflare.com` |
 | Pulumi | `mzworthington/edge-dns/yusur.co.uk` |
 | Role | product |
+| AI read | `aiReadAccess: true` (`cloudflare.BotManagement`) — agents may fetch pages; origin `robots.txt` lives in Yusur |
 
 ```bash
 pulumi stack select yusur.co.uk
@@ -17,3 +18,4 @@ pulumi import --yes --generate-code=false \
   'cloudflare:index/zone:Zone' yusur-co-uk-zone \
   8fa428280586fdd39a02330d36ae0727
 ```
+

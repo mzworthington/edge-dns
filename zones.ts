@@ -105,6 +105,8 @@ export interface AiReadBotSettings {
   aiUser: 'disabled';
   aisearch: 'disabled';
   botPreferenceSyncEnabled: false;
+  /** Keep origin robots.txt authoritative (no content-signal-only preamble). */
+  cfRobotsVariant: 'off';
   crawlerProtection: 'disabled';
   isRobotsTxtManaged: false;
 }
@@ -131,6 +133,7 @@ export function aiReadBotSettings(): AiReadBotSettings {
     // Search = Allow (AI search indexing / grounding).
     aisearch: 'disabled',
     botPreferenceSyncEnabled: false,
+    cfRobotsVariant: 'off',
     crawlerProtection: 'disabled',
     isRobotsTxtManaged: false,
   };

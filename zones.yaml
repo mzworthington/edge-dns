@@ -15,7 +15,8 @@ zones:
   waykit.dev:
     role: product
     githubPages: mzworthington.github.io
-    notes: Waykit / EDD canonical site (GitHub Pages origin DNS + Web Analytics in this repo). Import existing zone 45dfea5a86a5b5834a913c13ae3a112d before first up.
+    aiReadAccess: true
+    notes: Waykit / EDD canonical site (GitHub Pages origin DNS + Web Analytics in this repo). AI agents may fetch docs. Import existing zone 45dfea5a86a5b5834a913c13ae3a112d before first up.
 
   eval-driven.dev:
     role: vanity
@@ -52,7 +53,8 @@ zones:
 
   romini.party:
     role: product
-    notes: RoMini public site. Zone only here; the landing page is deployed from the RoMini repo.
+    aiReadAccess: true
+    notes: RoMini public site. AI agents may fetch pages. Zone lifecycle here; the landing page is deployed from the RoMini repo.
 
   # --- GoDaddy onboarding (registrar stays at GoDaddy until NS cutover) ---
   # Out of scope this batch: siliconpanda.com / .co.uk (Google Workspace mail) — see TODO below.
@@ -104,7 +106,8 @@ zones:
 
   yusur.co.uk:
     role: product
-    notes: Registered at Cloudflare. Zone lifecycle only; product DNS stays in the product repo.
+    aiReadAccess: true
+    notes: Registered at Cloudflare. AI agents may fetch pages. Zone lifecycle here; product DNS stays in the product repo.
 
   # TODO: Come in after bulk transfer
   # siliconpanda.com:
