@@ -17,7 +17,9 @@ export interface ZoneEntry {
   manageSettings?: boolean;
   /**
    * Allow AI agents and search crawlers to fetch pages (summaries, retrieval).
-   * Training crawlers are included: Cloudflare uses the same bots for both.
+   * Encodes dashboard AI Crawler policies: Search/Agents/Training = Allow,
+   * Bot Preference Sync off (see docs/ai-read-access.md). Origin robots.txt
+   * stays authoritative for voluntary training-scraper Disallows.
    */
   aiReadAccess?: boolean;
   notes?: string;
@@ -107,7 +109,11 @@ export interface AiReadBotSettings {
   isRobotsTxtManaged: false;
 }
 
-/** Zone bot policy that lets agents and search crawlers read pages. */
+/**
+ * Zone bot policy that lets agents and search crawlers read pages.
+ * Maps to Search/Agents/Training = Allow and Bot Preference Sync = off so
+ * Cloudflare does not inject Google-Extended Disallow into robots.txt.
+ */
 export function aiReadBotSettings(): AiReadBotSettings {
   return {
     aiAgents: {
@@ -118,8 +124,11 @@ export function aiReadBotSettings(): AiReadBotSettings {
       openaiAgent: 'disabled',
     },
     aiBotsProtection: 'disabled',
+    // Training = Allow (not "disallow") — avoids Google-Extended opt-out.
     aiTraining: 'disabled',
+    // Agents = Allow (chat fetch / browser-use on a person's behalf).
     aiUser: 'disabled',
+    // Search = Allow (AI search indexing / grounding).
     aisearch: 'disabled',
     botPreferenceSyncEnabled: false,
     crawlerProtection: 'disabled',

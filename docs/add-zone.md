@@ -43,7 +43,7 @@ export PULUMI_ACCESS_TOKEN=…   # if using Pulumi Cloud
 
 - Zone Read + Write for managed zones
 - Zone Settings Read/Write only if `manageSettings=true`
-- Bot Management Read/Write when the zone has `aiReadAccess: true`
+- Bot Management Read/Write when the zone has `aiReadAccess: true` (see [ai-read-access.md](ai-read-access.md) for Search/Agents/Training = Allow mapping)
 - Zone DNS Edit + Zone Single Redirect Edit when the zone has `role: vanity` in [`zones.yaml`](../zones.yaml) (see [org-redirects.md](org-redirects.md))
 - Zone DNS Edit when the zone has `githubPages` (GitHub Pages origin A/AAAA/CNAME)
 - Account Settings Read/Write when the zone has `githubPages` (Web Analytics / RUM site)

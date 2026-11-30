@@ -8,4 +8,4 @@
 | Name servers | `lauryn.ns.cloudflare.com`, `tosana.ns.cloudflare.com` |
 | Pulumi | `mzworthington/edge-dns/archlens.dev` |
 
-Managed: `cloudflare.Zone` only (`manageSettings=false`). Product DNS and Pages stay in the product repo.
+Managed: `cloudflare.Zone` (`manageSettings=false`) and `cloudflare.BotManagement` (`aiReadAccess: true`). Agents and search crawlers may fetch pages. Product DNS and Pages stay in the product repo. The bot resource is zone-wide.
