@@ -1,5 +1,12 @@
 #!/bin/sh
 # Full script suite. Do not filter by path: the hosting.yaml walker is one of these tests.
 set -eu
+
+# Conventional subject before the slow checks. An editor commit has no message yet.
+_subject_first=${WAYKIT_COMMIT_SUBJECT_FIRST:-$HOME/.agents/templates/git/commit-subject-first.sh}
+if [ -f "$_subject_first" ]; then
+  sh "$_subject_first" || exit 1
+fi
+unset _subject_first
 cd "$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
 pnpm test
