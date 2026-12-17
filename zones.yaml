@@ -50,6 +50,10 @@ zones:
     role: product
     aiReadAccess: true
     notes: Personal / blog. AI agents and search crawlers may fetch pages for summaries.
+    txtRecords:
+      - name: _visual-studio-marketplace-matthewzworthington.mzworthington.co.uk
+        content: f2e5db22-631f-4c56-965e-545718cb6e70
+        comment: Visual Studio Marketplace publisher verification
 
   romini.party:
     role: product
