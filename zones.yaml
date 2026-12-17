@@ -51,8 +51,8 @@ zones:
     aiReadAccess: true
     notes: Personal / blog. AI agents and search crawlers may fetch pages for summaries.
     txtRecords:
-      - name: _visual-studio-marketplace-matthewzworthington.mzworthington.co.uk
-        content: f2e5db22-631f-4c56-965e-545718cb6e70
+      - name: _visual-studio-marketplace-mzworthington.mzworthington.co.uk
+        content: 435f41c1-8324-419f-8a33-ae5778142f38
         comment: Visual Studio Marketplace publisher verification
 
   romini.party:
