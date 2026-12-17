@@ -106,6 +106,20 @@ describe('loadZonesInventory', () => {
       manageSettings: true,
     });
   });
+
+  it('verifies the Visual Studio Marketplace publisher on mzworthington.co.uk', async () => {
+    const { inventoryTxtRecords } = await import('../zones.ts');
+    const source = fs.readFileSync(path.join(__dirname, '..', 'index.ts'), 'utf8');
+    assert.deepEqual(inventoryTxtRecords('mzworthington.co.uk'), [
+      {
+        name: '_visual-studio-marketplace-matthewzworthington',
+        content: 'f2e5db22-631f-4c56-965e-545718cb6e70',
+        comment: 'Visual Studio Marketplace publisher verification',
+      },
+    ]);
+    assert.match(source, /inventoryTxtRecords\(zoneName\)/);
+    assert.match(source, /type: 'TXT'/);
+  });
 });
 
 describe('index.ts stack settings', () => {

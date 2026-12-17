@@ -12,6 +12,7 @@ import {
   inventoryAiReadAccess,
   inventoryCanonicalRedirectTo,
   inventoryGithubPagesHost,
+  inventoryTxtRecords,
   legacyGithubPagesWwwRecordUrn,
   zoneSlug as slugifyZone,
 } from './zones';
@@ -102,6 +103,23 @@ const aiRead = aiReadAccess
     )
   : undefined;
 
+const txtRecords = inventoryTxtRecords(zoneName).map((record) => {
+  const slug = record.name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return new cloudflare.DnsRecord(
+    `${zoneSlug}-txt-${slug}`,
+    {
+      zoneId: managed.zoneId,
+      name: `${record.name}.${zoneName}`,
+      type: 'TXT',
+      content: record.content,
+      proxied: false,
+      ttl: 3600,
+      comment: record.comment ?? 'Zone TXT (edge-dns)',
+    },
+    { parent: managed },
+  );
+});
+
 export const zoneId = managed.zoneId;
 export const zoneNameOut = zoneName;
 export const nameServers = managed.nameServers;
@@ -116,3 +134,4 @@ export const webAnalyticsSnippet = githubPages ? githubPages.webAnalyticsSnippet
 export const rumProxyHostnameOut = githubPages ? githubPages.rumProxyHostname : null;
 export const aiReadAccessOut = aiReadAccess;
 export const aiReadBotManagementId = aiRead ? aiRead.id : null;
+export const txtRecordIds = txtRecords.map((record) => record.id);

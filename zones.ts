@@ -5,6 +5,13 @@ import * as yaml from 'js-yaml';
 /** Zone lifecycle role in this repo. */
 export type ZoneRole = 'product' | 'vanity';
 
+export interface ZoneTxtRecord {
+  /** Host under the zone, without a trailing dot. */
+  name: string;
+  content: string;
+  comment?: string;
+}
+
 export interface ZoneEntry {
   role: ZoneRole;
   /** Canonical host (no scheme) when role is vanity. */
@@ -23,6 +30,8 @@ export interface ZoneEntry {
    */
   aiReadAccess?: boolean;
   notes?: string;
+  /** Relative host under this zone, or the full name ending in the zone. */
+  txtRecords?: ZoneTxtRecord[];
 }
 
 export interface ZonesInventory {
@@ -74,6 +83,7 @@ function assertInventory(doc: unknown): ZonesInventory {
         );
       }
     }
+    entry.txtRecords = parseTxtRecords(name, (entry as { txtRecords?: unknown }).txtRecords);
   }
 
   return { accountId, zones };
@@ -195,6 +205,51 @@ export function inventoryGithubPagesHost(
     return undefined;
   }
   return entry.githubPages;
+}
+
+/** TXT hosts declared on a zone. Names are relative to the zone. */
+export function inventoryTxtRecords(zoneName: string, filePath?: string): ZoneTxtRecord[] {
+  const entry = loadZonesInventory(filePath).zones[zoneName];
+  if (!entry) {
+    throw new Error(`zones.yaml: unknown zone ${zoneName}`);
+  }
+  return entry.txtRecords ?? [];
+}
+
+function parseTxtRecords(zoneName: string, raw: unknown): ZoneTxtRecord[] {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw)) {
+    throw new Error(`zones.yaml: ${zoneName} txtRecords must be a list`);
+  }
+  return raw.map((item, index) => {
+    if (!item || typeof item !== 'object') {
+      throw new Error(`zones.yaml: ${zoneName} txtRecords[${index}] must be a map`);
+    }
+    const record = item as { name?: unknown; content?: unknown; comment?: unknown };
+    if (typeof record.name !== 'string' || record.name.trim() === '') {
+      throw new Error(`zones.yaml: ${zoneName} txtRecords[${index}] requires name`);
+    }
+    if (typeof record.content !== 'string' || record.content.trim() === '') {
+      throw new Error(`zones.yaml: ${zoneName} txtRecords[${index}] requires content`);
+    }
+    const parsed: ZoneTxtRecord = {
+      name: relativeTxtName(zoneName, record.name.trim()),
+      content: record.content.trim(),
+    };
+    if (typeof record.comment === 'string' && record.comment.trim() !== '') {
+      parsed.comment = record.comment.trim();
+    }
+    return parsed;
+  });
+}
+
+function relativeTxtName(zoneName: string, name: string): string {
+  const suffix = `.${zoneName}`;
+  const relative = name.endsWith(suffix) ? name.slice(0, -suffix.length) : name;
+  if (relative === '' || relative === '@' || relative.startsWith('.') || relative.endsWith('.')) {
+    throw new Error(`zones.yaml: ${zoneName} txtRecords name must be a host under the zone`);
+  }
+  return relative;
 }
 
 /** Logical resource slug: eval-driven-development.dev → eval-driven-development-dev */
