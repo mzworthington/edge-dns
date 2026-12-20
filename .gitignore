@@ -2,7 +2,10 @@
 node_modules/
 .pnpm-store/
 components/**/node_modules/
-.waykit/
+.waykit/handover/
+.waykit/tdd-guard/
+.waykit/hooks/
+.waykit/loops-state.yaml
 
 # Builds (tsc outDir — root only; product shims may use bin/)
 /bin/
