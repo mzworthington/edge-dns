@@ -20,6 +20,7 @@ on:
       - 'components/**'
       - 'sonar-project.properties'
       - '.github/workflows/pulumi.yml'
+      - '.github/scripts/**'
       - '.github/actions/setup-edge-dns-pulumi/**'
       - '.github/actions/pulumi-rich-report/**'
       - '.github/actions/setup-pulumi-cloudflare/**'
@@ -77,6 +78,10 @@ jobs:
       - name: Unit tests
         shell: bash
         run: pnpm test
+
+      - name: Pipeline scripts
+        shell: bash
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
 
       - name: Emit stacks from zones.yaml
         id: zones
