@@ -12,8 +12,8 @@
     "dependencies": {
         "@edge-dns/zone": "workspace:*",
         "@pulumi/cloudflare": "6.25.0",
-        "@pulumi/pulumi": "3.281.0",
-        "js-yaml": "5.6.0"
+        "@pulumi/pulumi": "3.283.0",
+        "js-yaml": "5.6.1"
     },
     "devDependencies": {
         "@types/js-yaml": "4.0.9",
