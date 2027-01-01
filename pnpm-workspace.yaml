@@ -3,16 +3,18 @@ overrides:
   http-cache-semantics: '>=4.3.0'
   # node-gyp pins undici 6.28.0 (GHSA-3wwx-pv8p-q78v).
   'undici@6': 6.29.1
-  brace-expansion@5: 5.0.12
-  '@grpc/grpc-js': 1.14.5
+  # minimatch >= 11.0.25 requires brace-expansion ^5.1.6.
+  brace-expansion@5: '>=5.1.6'
+  # GHSA-f596-whhp-79r4: keep @grpc/grpc-js >= 1.14.6.
+  '@grpc/grpc-js': '>=1.14.6'
   ip-address: '>=10.7.4'
   # GHSA-rj75-hqrm-r3gf: quadratic complexity in flat selector parsing.
   postcss-selector-parser: '>=7.1.6'
-  # GHSA-3g3m-2fjr-6pw4 & ignore braceExpandMax: keep glob >= 14.0.6.
-  "glob@>=9.0.0 <14.0.6": '>=14.0.6'
-  # GHSA-g3hv-75wg-m249 & mergeRows / escape / cache: keep minimatch >= 11.0.10.
-  'minimatch@10': '>=11.0.10'
-  'minimatch@>=11.0.0 <11.0.10': '>=11.0.10'
+  # test-exclude declares glob ^13.0.6. GHSA-c2rc-mfgr-7g6v and later 15.x ignore bypasses.
+  "glob@>=9.0.0 <15.0.14": '>=15.0.14'
+  # GHSA-g3hv-75wg-m249 & mergeRows / escape / cache: keep minimatch >= 11.0.25.
+  'minimatch@10': '>=11.0.25'
+  'minimatch@>=11.0.0 <11.0.25': '>=11.0.25'
   'cross-spawn@>=7.0.0 <7.1.0': '>=7.1.0'
 packages:
   - '.'
